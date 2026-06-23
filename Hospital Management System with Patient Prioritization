@@ -1,0 +1,190 @@
+#include <iostream>
+#include <fstream>
+#include <string>
+using namespace std;
+class Person
+{
+protected:
+    string name;
+    int age;
+public:
+    Person(string n = "", int a = 0)
+    {
+        name = n;
+        age = a;
+    }
+    virtual void display() = 0;
+    virtual ~Person()
+    {
+        cout << "\nPerson Destructor Called";
+    }
+};
+class Patient : public Person
+{
+protected:
+    int patientID;
+    int priority;
+public:
+    Patient(string n = "", int a = 0, int id = 0, int p = 0)
+        : Person(n, a)
+    {
+        patientID = id;
+        priority = p;
+    }
+    bool operator>(Patient &p)
+    {
+        return priority > p.priority;
+    }
+    virtual void display()
+    {
+        cout << "\nPatient ID : " << patientID;
+        cout << "\nName       : " << name;
+        cout << "\nAge        : " << age;
+        cout << "\nPriority   : " << priority;
+    }
+    int getPriority()
+    {
+        return priority;
+    }
+
+    string getName()
+    {
+        return name;
+    }
+    virtual ~Patient()
+    {
+        cout << "\nPatient Destructor Called";
+    }
+};
+class InPatient : public Patient
+{
+private:
+    int roomNo;
+public:
+    InPatient(string n, int a, int id, int p, int r)
+        : Patient(n, a, id, p)
+    {
+        roomNo = r;
+    }
+    void display()
+    {
+        cout << "\n\n--- In Patient Details ---";
+        Patient::display();
+        cout << "\nRoom No    : " << roomNo;
+    }
+    ~InPatient()
+    {
+        cout << "\nInPatient Destructor Called";
+    }
+};
+class CriticalPatient : public InPatient
+{
+private:
+    string disease;
+public:
+    CriticalPatient(string n, int a, int id,
+                    int p, int r, string d)
+        : InPatient(n, a, id, p, r)
+    {
+        disease = d;
+    }
+    void display()
+    {
+        InPatient::display();
+        cout << "\nDisease    : " << disease;
+    }
+    ~CriticalPatient()
+    {
+        cout << "\nCriticalPatient Destructor Called";
+    }
+};
+class Billing
+{
+public:
+    void calculateBill(int amount)
+    {
+        cout << "\nBill Amount = Rs." << amount;
+    }
+    void calculateBill(int amount, int days)
+    {
+        cout << "\nBill Amount = Rs."
+             << amount * days;
+    }
+};
+int main()
+{
+    try
+    {
+        int n;
+        cout << "Enter Number of Patients: ";
+        cin >> n;
+        if (n <= 0)
+            throw "Invalid Number of Patients!";
+        Patient **patients = new Patient *[n];
+        for (int i = 0; i < n; i++)
+        {
+            string name;
+            int age, id, priority, room;
+            string disease;
+            cout << "\n\nPatient " << i + 1;
+            cout << "\nEnter Name: ";
+            cin >> name;
+            cout << "Enter Age: ";
+            cin >> age;
+            if (age <= 0)
+                throw "Invalid Age Entered!";
+            cout << "Enter Patient ID: ";
+            cin >> id;
+            cout << "Enter Priority (1-10): ";
+            cin >> priority;
+            cout << "Enter Room No: ";
+            cin >> room;
+            cout << "Enter Disease: ";
+            cin >> disease;
+            patients[i] = new CriticalPatient(
+                name, age, id,
+                priority, room, disease);
+        }
+        cout << "\n\n===== Patient Records =====\n";
+        for (int i = 0; i < n; i++)
+        {
+            patients[i]->display();
+            cout << endl;
+        }
+        int maxIndex = 0;
+        for (int i = 1; i < n; i++)
+        {
+            if (patients[i]->getPriority() >
+                patients[maxIndex]->getPriority())
+            {
+                maxIndex = i;
+            }
+        }
+        cout << "\n\nHighest Priority Patient: "
+             << patients[maxIndex]->getName();
+        Billing b;
+        b.calculateBill(5000);
+        b.calculateBill(2000, 5);
+        ofstream file("patients.txt");
+        file << "Hospital Patient Records\n";
+        for (int i = 0; i < n; i++)
+        {
+            file << patients[i]->getName()
+                 << " Priority: "
+                 << patients[i]->getPriority()
+                 << endl;
+        }
+        file.close();
+        cout << "\n\nData Saved Successfully.";
+        for (int i = 0; i < n; i++)
+        {
+            delete patients[i];
+        }
+        delete[] patients;
+    }
+    catch (const char *msg)
+    {
+        cout << "\nException: " << msg;
+    }
+    return 0;
+}
